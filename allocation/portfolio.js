@@ -14,6 +14,7 @@ function termDemand(audit, term, type) {
     reserved: row.protectedHours,
     committed: row.hours,
     remaining: row.remaining,
+    expansionHours: row.expansionHours ?? 0,
     programCount: new Set(row.uses.flatMap(use => use.members)).size
   }));
 }
@@ -30,10 +31,10 @@ function roster(programs, courses, term) {
   });
 }
 
-export function portfolioTerm(programs, catalog, term = 1, type = 'all') {
+export function portfolioTerm(programs, catalog, term = 1, type = 'all', expansions = []) {
   number(term, '供给学期', 1, 6);
   select(type, modes, '资源类别');
-  const audit = resourceAudit(programs, catalog);
+  const audit = resourceAudit(programs, catalog, { expansions });
   const budgets = termDemand(audit, term, type);
   return {
     term,
@@ -43,11 +44,11 @@ export function portfolioTerm(programs, catalog, term = 1, type = 'all') {
   };
 }
 
-export function portfolioPool(programs, catalog, term, type, id) {
-  const summary = portfolioTerm(programs, catalog, term, type);
+export function portfolioPool(programs, catalog, term, type, id, expansions = []) {
+  const summary = portfolioTerm(programs, catalog, term, type, expansions);
   const budget = summary.budgets.find(item => item.id === id);
   if (!budget) return undefined;
-  const audit = resourceAudit(programs, catalog);
+  const audit = resourceAudit(programs, catalog, { expansions });
   const key = budget.type === 'teacher' ? 'department' : 'lab';
   const rows = audit.offerings.filter(group => group.term === term && group[key] === id).map(group => ({
     course: group.course, title: group.title, entries: group.entries, sections: group.sections,

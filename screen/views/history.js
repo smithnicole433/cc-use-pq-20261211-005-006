@@ -1,5 +1,24 @@
 import { button, chooser, el, labeled, listing } from '../elements.js';
 
+function basisLines(basis) {
+  if (!basis) return [];
+  const lines = [];
+  if (basis.kind === 'conditional-floor' || basis.kind === 'conditional-full') {
+    lines.push('附条件核定 · ' + (basis.kind === 'conditional-full' ? '全额落实' : '保底落地')
+      + ' · 原满额 ' + basis.targetEntrants + ' 人 → 核定 ' + basis.approvedEntrants + ' 人'
+      + (basis.floorEntrants ? '（约定保底 ' + basis.floorEntrants + ' 人）' : ''));
+  } else if (basis.kind === 'standard') {
+    lines.push('按现行已确认供给常规发布 · 核定 ' + basis.approvedEntrants + ' 人');
+  }
+  for (const item of basis.expansionBasis ?? []) {
+    lines.push('实到供给依据 ' + item.id + ' · ' + item.poolTitle + ' · 第 ' + item.term + ' 学期'
+      + ' · 拟增 ' + item.plannedHours + 'h · ' + item.statusLabel
+      + (item.status === 'full' || item.status === 'partial' ? ' · 实到 ' + (item.arrivedHours ?? 0) + 'h' : '')
+      + ' · 计入供给 ' + item.confirmedHours + 'h');
+  }
+  return lines;
+}
+
 function renderEdition(snapshot) {
   const { plan, note, stamp, audit } = snapshot;
   const pane = el('div');
@@ -7,10 +26,18 @@ function renderEdition(snapshot) {
     el('p', note + ' · ' + stamp, 'muted'),
     listing([
       '招生 ' + plan.entrants + ' 人',
-      '基础 ' + audit.degree.foundationCredits + ' 学分',
+      '基础 ' + audit.degree.foundationCredits + ' 学分 · 实践 ' + audit.degree.practiceCredits + ' 学分',
       ...Object.values(plan.signatures).map(signature => signature.note),
       ...plan.offerings.map(row => row.course + ' · 第 ' + row.term + ' 学期')
     ]));
+  const basis = snapshot.settlement
+    ? { ...snapshot.settlement, kind: snapshot.settlement.kind }
+    : (snapshot.supplyBasis?.expansions?.length ? {
+        kind: 'standard', targetEntrants: plan.entrants, approvedEntrants: plan.entrants,
+        floorEntrants: null, expansionBasis: snapshot.supplyBasis.expansions
+      } : null);
+  const lines = basisLines(basis);
+  if (lines.length) pane.append(el('h3', '实到供给依据与核定人数'), listing(lines));
   return pane;
 }
 
@@ -20,8 +47,14 @@ function renderCompare(delta) {
     listing([
       '招生 ' + delta.entrants.before + ' → ' + delta.entrants.after + ' 人',
       '基础学分 ' + delta.foundation.before + ' → ' + delta.foundation.after,
+      '实践学分 ' + (delta.practice?.before ?? 0) + ' → ' + (delta.practice?.after ?? 0),
       ...delta.offerings.map(row => row.course + ' · ' + (row.before ?? '未安排') + ' → ' + (row.after ?? '未安排'))
     ]));
+  const basisLinesAll = (delta.settlements ?? []).flatMap((basis, index) =>
+    basisLines(basis).map(line => '版本 ' + (index === 0 ? delta.from : delta.to) + '：' + line));
+  if (basisLinesAll.length) {
+    panel.append(el('h3', '实到供给依据与核定人数差异'), listing(basisLinesAll));
+  }
   if (delta.resources.length) {
     panel.append(el('h3', '资源使用差异'), listing(delta.resources.map(row =>
       row.pool + ' · 第 ' + row.term + ' 学期 · ' + row.before + 'h → ' + row.after + 'h')));
@@ -34,7 +67,7 @@ function activityView(context) {
   const activityList = el('div');
   const notice = el('p', '', 'muted');
   let cursor;
-  const labels = { create: '登记候选', revise: '更新候选', sign: '签署审阅', publish: '发布' };
+  const labels = { create: '登记候选', revise: '更新候选', sign: '签署审阅', publish: '发布', settle: '附条件核定落地' };
   const more = button('读取候选操作', async () => {
     more.disabled = true;
     notice.textContent = '正在读取';

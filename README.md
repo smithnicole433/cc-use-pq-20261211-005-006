@@ -11,9 +11,21 @@ npm test
 npm run build
 PLAN_DEMO=1 npm start
 npm run acceptance
+npm run acceptance:conditional
 ```
 
 服务默认监听 `http://127.0.0.1:3000`。可以用 `PORT` 指定端口、用 `PLAN_DB` 指定数据库路径，默认存到 `var/curriculum.sqlite`。演示首次启动会生成一个生效的试点和一批候选。浏览器路径可用 `CHROME_BIN` 指定。
+
+## 附条件资源签署与扩充到货核定
+
+资源岗位在「扩充台账」（首屏目录工具栏入口，`/split/` 与 `/single/` 均为懒加载分块）为指定资源池（教学部师资或实验室）与学期登记**待兑现扩充**：拟增时数与状态（待兑现）。台账与 `GET /api/expansions` 同时给出每个池/学期的基础余量、已核定扩充时数与现行确认可用量。
+
+- 待兑现的拟增时数**不计入** `/api/portfolio` 的现行已确认供给；只有到货定级后的时数进入供给：全额到货计入原拟增时数，部分到货只计入实到新增时数（0 < 实到 < 拟增），取消计 0。定级动作一次性，可通过 `POST /api/actions` 的 `expand-register`、`expand-grade`（`actualHours` 等于拟增即全额，小于则部分）、`expand-cancel` 提交，同样携带唯一请求号与事务/重放保护。
+- 候选在现行已确认供给下超额、但勾选关联的待兑现扩充后按拟增叠加可以平衡、且培养审阅达标时，可在「附条件签署」页办理附条件资源签署（`sign` 动作的 `key: "conditional"`，携带 `expansionIds` 与 `floorEntrants`）。保底人数必须是 1 至满额之间、且在现行已确认供给（含此前已到货扩充）下可承载；保底只调招生人数，不改动课程，系统重新校验 10 学分跨两教学部基础覆盖与 5 学分实践覆盖。
+- 到货后在同一页办理核定落地（`settle` 动作，`scale: "full" | "floor"`）：关联扩充全部全额到货且满额在实到供给与当前生效组合下平衡时，可按原满额落实；部分到货或取消时满额被拦截（返回 `FULL_ARRIVAL_REQUIRED`/`SETTLE_CAPACITY` 与缺口明细），只能按约定保底（或下调人数后经培养、资源两项常规签署重新发布）落地。
+- 附条件签署后若有其他方案发版改变生效组合，依据快照不一致，旧签署以 `CONDITIONAL_BASIS_LOST` 失效，必须下调人数重核重签；服务器在事务内按当时实到余量重新试算，任何未通过容量与覆盖校验的核定都不会写入发布版本。
+- 发布快照新增 `settlement`（原满额、核定人数、约定保底、逐条扩充的拟增/状态/实到/计入时数）与 `supplyBasis`；跨版对比 `GET /api/plans/:id/compare` 与「发布历史」的版本详情同步展示实到供给依据与核定人数。
+- `performance/conditional-acceptance.js` 在与基线相同的 390×844、禁缓存、固定移动网络与 4 倍 CPU 节流条件下，于 `/split/` 与 `/single/` 各走一遍「登记两条扩充（4h 全额、8h 仅到 2h）→ 培养签署 → 保底 25 人附条件签署 → 到货分级 → 满额拦截 → 保底落地 v1 → 下调 26 人重签发版 v2 → 跨版对比」，断言首屏 split 脚本解码 ≤ 9500 字节、single 首屏脚本 > split 的 1.45 倍、`/api/plans` < 1900 字节、各阶段无横向溢出且累计 CLS ≤ 0.05，并逐字段 deepEqual 两边的冻结快照、跨版对比与扩充台账。
 
 ## 操作
 
@@ -24,6 +36,6 @@ npm run acceptance
 
 ## 数据与验收
 
-`/api/plans` 返回有界的列表。不同工位使用 `/api/plans/:id/{curriculum,allocation,review,editions,activity}`；历史版本和比较也可分别读取。提交使用 `POST /api/actions`，携带唯一请求号及候选版次。服务器在事务内校验容量、恢复重复请求及冻结快照。
+`/api/plans` 返回有界的列表。不同工位使用 `/api/plans/:id/{curriculum,allocation,review,conditional,editions,activity}`；扩充台账使用 `/api/expansions`；历史版本和比较也可分别读取。提交使用 `POST /api/actions`，携带唯一请求号及候选版次。服务器在事务内校验容量、恢复重复请求及冻结快照。
 
 `/split/` 和 `/single/` 对同一功能选择不同的构建。浏览器验收使用独立移动 Chromium 上下文，记录从可选方案到逐步打开工位的资源、脚本正文、接口正文、布局偏移及首绘。两边执行同一组业务操作，并比较冻结的发布及版本差异。

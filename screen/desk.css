@@ -29,6 +29,7 @@ button:disabled { opacity: .55; cursor: progress; }
 [data-plans] small { color: #5d5666; }
 .facts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); }
 .fact { background: #f7f2ea; padding: 8px; border-radius: 5px; }
+.fact-conditional { background: #efe9f7; color: #4e3b71; }
 .records li { padding: 9px 0; border-bottom: 1px solid #ece2d7; overflow-wrap: anywhere; }
 .pane form { display: grid; gap: 10px; margin-block: 14px; padding: 12px 0; border-top: 1px solid #e3dac8; }
 .pane button[type=submit] { justify-self: start; }
@@ -38,9 +39,28 @@ label > input, label > select { display: block; width: 100%; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 section.details { padding-top: 8px; }
 output { display: block; font-size: .88rem; min-height: 1.4em; }
+h4 { font-size: .98rem; margin: 14px 0 6px; }
+.expansion-card { min-width: 0; margin: 10px 0; padding: 10px 12px; border: 1px solid #e3dac8; border-radius: 8px; background: #fdfbf6; }
+.expansion-card h4 { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 6px; }
+.expansion-card p { margin: 4px 0; overflow-wrap: anywhere; }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.badge-pending { background: #fdf0d9; color: #8a5a17; }
+.badge-full { background: #e2f0e4; color: #25603a; }
+.badge-partial { background: #fdeede; color: #8a4b17; }
+.badge-cancelled { background: #ececec; color: #555; }
+.grade-fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; margin-top: 8px; }
+.grade-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.grade-actions button { flex: 1 1 auto; }
+.check-group { display: grid; gap: 8px; margin: 8px 0; }
+.check-row { display: flex; gap: 8px; align-items: flex-start; font-size: .9rem; cursor: pointer; }
+.check-row input { width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; flex: none; }
+.check-row span { min-width: 0; overflow-wrap: anywhere; }
+.conditional-pane form { margin-block: 10px; }
 @media (max-width: 720px) {
   .board { grid-template-columns: minmax(0,1fr); gap: 12px; padding-block: 12px; }
   .banner { padding-block: 14px; }
   .directory, .workspace { padding: 12px; }
   [data-plans] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .grade-fields { grid-template-columns: minmax(0,1fr); }
+  .expansion-card { padding: 10px; }
 }

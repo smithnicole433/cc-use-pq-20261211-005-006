@@ -44,8 +44,9 @@ export async function render(context) {
       if (turn !== version || !context.active()) return;
       for (const row of data.budgets) {
         const item = el('li');
+        const expansion = row.expansionHours > 0 ? ' · 到货扩充 +' + row.expansionHours + 'h' : '';
         item.append(button(row.title, () => pool(row)),
-          el('span', ' · 已用 ' + row.committed + 'h · 保留 ' + row.reserved + 'h · 余量 ' + row.remaining + 'h'));
+          el('span', ' · 已用 ' + row.committed + 'h · 保留 ' + row.reserved + 'h · 余量 ' + row.remaining + 'h' + expansion));
         budgets.append(item);
       }
       programs.append(el('h3', '本学期生效方案'),

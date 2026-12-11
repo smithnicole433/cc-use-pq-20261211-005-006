@@ -8,7 +8,8 @@
     "start": "node server/start.js",
     "test": "node --test tests/*.test.js",
     "build": "node performance/build.js",
-    "acceptance": "node performance/acceptance.js"
+    "acceptance": "node performance/acceptance.js",
+    "acceptance:conditional": "node performance/conditional-acceptance.js"
   },
   "dependencies": {"playwright-core":"1.56.0","rollup":"3.29.5"}
 }

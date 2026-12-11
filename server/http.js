@@ -53,6 +53,8 @@ function planView(store, id, view, entry, query) {
     case 'curriculum': return store.curriculum(id);
     case 'allocation': return store.allocation(id);
     case 'review': return store.review(id);
+    case 'conditional':
+    case 'conditional-sign': return store.conditional(id);
     case 'editions': return store.history(id);
     case 'activity': return store.activity(id, queryNumber(query, 'before'));
     case 'compare': return store.difference(id, queryNumber(query, 'before'), queryNumber(query, 'after'));
@@ -78,6 +80,9 @@ async function api(store, req, res, url) {
     return sendJSON(res, 200, store.catalog.inDependencyOrder().map(course => ({
       id: course.id, title: course.title
     })));
+  }
+  if (url.pathname === '/api/expansions' || url.pathname === '/api/expansion') {
+    return sendJSON(res, 200, store.expansionLedger());
   }
   if (url.pathname === '/api/plans') {
     return sendJSON(res, 200, store.candidates({
